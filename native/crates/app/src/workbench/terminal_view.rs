@@ -1431,7 +1431,7 @@ impl Workbench {
         let template = self.setting("terminal.integrated.tabs.description");
         let separator = self.setting("terminal.integrated.tabs.separator");
         let workspace = self.workspace();
-        let launch_folder = workspace.and_then(|workspace| workspace.folders.iter().filter(|folder| instance.launch.cwd.starts_with(folder.fs_path())).max_by_key(|folder| folder.fs_path().as_os_str().len()));
+        let launch_folder = workspace.and_then(|workspace| workspace.folders.iter().filter(|folder| folder.holds_file(&instance.launch.cwd)).max_by_key(|folder| folder.fs_path().as_os_str().len()));
         let workspace_folder = launch_folder.map(|folder| folder.fs_path().to_path_buf()).or_else(|| self.last_active_workspace_root().map(std::path::PathBuf::from));
         let user_home = std::env::var("HOME").unwrap_or_default();
         let input = crate::terminal::label::LabelInput {
@@ -1786,7 +1786,7 @@ impl Workbench {
 
     /// `TerminalConfigurationService.getFont`: `terminal.integrated.fontFamily`, else the editor's font.
     fn terminal_metrics(&mut self, window: &Window) -> CellMetrics {
-        // The list's first installed family, `monospace` (appended by `getFont`) the port's editor font.
+        // `getFont` appends `monospace`: `resolve_family` ends every list in `MONOSPACE_FAMILIES`.
         let family = match self.setting("terminal.integrated.fontFamily") {
             Value::String(family) if !family.is_empty() => family,
             _ => self.global_editor_option(&super::editor_options::FONT_FAMILY),

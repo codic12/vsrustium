@@ -1384,8 +1384,10 @@ impl FramePacer {
             // Correct small dispatch delays without shifting subsequent deadlines,
             // but bound the correction to a quarter interval. Larger delays restart
             // the cadence so recovery cannot produce closely spaced catch-up frames.
+            // An early frame inside the tolerance counts from `now`: a 16,667 us cap over a 16,666.67 us
+            // display period would otherwise move the deadline 0.33 us later per frame and drop one after ~3000.
             self.last_frame = Some(if now.saturating_duration_since(deadline) <= interval / 4 {
-                deadline
+                deadline.min(now)
             } else {
                 now
             });
@@ -9401,7 +9403,8 @@ mod tests {
         );
         let start = super::Instant::now();
         let mut pacer = super::FramePacer::default();
-        for frame in 0..120 {
+        // A minute of frames: the cap is 0.33 us longer than the period, so a drifting deadline defers a frame by ~3000.
+        for frame in 0..3600 {
             assert!(
                 !pacer.should_defer(start + Duration::from_nanos(1_000_000_000 * frame / 60), interval),
                 "60 Hz frame {frame} was throttled in Low Power Mode",

@@ -1,5 +1,5 @@
 //! viewsWelcomeContribution.ts and viewPane.ts `ViewWelcomeController`: the welcome content of the Explorer's
-//! empty view and the Source Control view, registered by the workbench and by `contributes.viewsWelcome`.
+//! empty view, the Source Control view and empty extension tree views, registered by the workbench and by `contributes.viewsWelcome`.
 
 use std::collections::HashMap;
 use std::ops::Range;
@@ -203,7 +203,7 @@ mod tests {
     use super::*;
 
     fn extension(proposals: Value, welcomes: Value) -> ScannedExtension {
-        ScannedExtension { id: "vscode.git".into(), location: "/x".into(), description: json!({ "enabledApiProposals": proposals, "contributes": { "viewsWelcome": welcomes } }) }
+        ScannedExtension { id: "vscode.git".into(), location: "/x".into(), description: json!({ "enabledApiProposals": proposals, "contributes": { "viewsWelcome": welcomes } }).into() }
     }
 
     fn context(pairs: &[(&str, Value)]) -> HashMap<String, Value> {

@@ -600,13 +600,13 @@ impl Workbench {
                 (false, true) => Some("Default".to_owned()),
                 (false, false) => None,
             };
-            entries.push(Entry::Item(Item { handle: ids.len() as i64, label, description, detail: Some(detail), pickable: true, ..Item::default() }));
+            entries.push(Entry::Item(Item { handle: ids.len() as i64, label, description, detail: Some(detail), ..Item::default() }));
             ids.push(id);
         }
         if !configure_default && path.extension().is_some() {
             entries.push(Entry::Separator(None));
             let label = format!("Configure default editor for '{pattern}'...");
-            entries.push(Entry::Item(Item { handle: ids.len() as i64, label, pickable: true, ..Item::default() }));
+            entries.push(Entry::Item(Item { handle: ids.len() as i64, label, ..Item::default() }));
             ids.push(CONFIGURE_DEFAULT_ID.to_owned());
         }
         let basename = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
@@ -1306,7 +1306,7 @@ mod tests {
 
     fn extension(builtin: bool, custom_editors: Value) -> ScannedExtension {
         let description = json!({ "isBuiltin": builtin, "displayName": "Hex", "contributes": { "customEditors": custom_editors } });
-        ScannedExtension { id: "pub.hex".into(), location: PathBuf::new(), description }
+        ScannedExtension { id: "pub.hex".into(), location: PathBuf::new(), description: description.into() }
     }
 
     #[test]
@@ -1327,7 +1327,7 @@ mod tests {
     /// notebookServiceImpl.ts `_setupHandler`: a notebook type already contributed is not registered again.
     #[test]
     fn the_first_notebook_contribution_of_a_type_wins() {
-        let notebooks = |name: &str| ScannedExtension { id: name.into(), location: PathBuf::new(), description: json!({ "displayName": name, "contributes": { "notebooks": [{ "type": "nb", "displayName": name }] } }) };
+        let notebooks = |name: &str| ScannedExtension { id: name.into(), location: PathBuf::new(), description: json!({ "displayName": name, "contributes": { "notebooks": [{ "type": "nb", "displayName": name }] } }).into() };
         let contributions = notebook_contributions(&[notebooks("First"), notebooks("Second")]);
         assert_eq!(contributions.iter().map(|contribution| contribution.provider.as_str()).collect::<Vec<_>>(), ["First"]);
     }

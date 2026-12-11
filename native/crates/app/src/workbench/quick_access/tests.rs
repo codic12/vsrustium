@@ -31,7 +31,7 @@ fn command_palette_runs_an_extension_command_and_remembers_it(cx: &mut TestAppCo
     let extension = ScannedExtension {
         id: "port.hello".into(),
         location: dir.clone(),
-        description: json!({ "contributes": { "commands": [{ "command": "port.hello", "title": "Say Hello", "category": "Port" }] } }),
+        description: json!({ "contributes": { "commands": [{ "command": "port.hello", "title": "Say Hello", "category": "Port" }] } }).into(),
     };
     let runs = Rc::new(Cell::new(0));
     let storage = Arc::new(Mutex::new(Storage::in_memory()));
@@ -414,7 +414,7 @@ fn a_dynamic_selection_keeps_its_type_for_f5(cx: &mut TestAppContext) {
 fn removing_a_recently_used_pick_keeps_the_others() {
     let mut input = crate::quick_input::QuickInput::new(1, crate::quick_input::Kind::QuickPick);
     input.show();
-    let item = |handle: i64, label: &str| Entry::Item(crate::quick_input::Item { handle, label: label.into(), pickable: true, ..Default::default() });
+    let item = |handle: i64, label: &str| Entry::Item(crate::quick_input::Item { handle, label: label.into(), ..Default::default() });
     input.set_items(vec![Entry::Separator(Some("recently used".into())), item(0, "a"), item(1, "b"), Entry::Separator(Some("other commands".into())), item(2, "c")]);
     input.set_active_items(&[1]);
     input.remove_item(0);

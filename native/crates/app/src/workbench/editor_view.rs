@@ -57,7 +57,8 @@ use crate::multi_diff_editor::MULTI_DIFF_EDITOR_SCHEME;
 use crate::theme::ThemeKind;
 use crate::workbench::editor_options::{COLUMN_SELECTION, CURSOR_STYLE, DOUBLE_CLICK_SELECTS_BLOCK, GUIDES_BRACKET_PAIRS, GUIDES_BRACKET_PAIRS_HORIZONTAL, GUIDES_HIGHLIGHT_ACTIVE_BRACKET_PAIR, GUIDES_HIGHLIGHT_ACTIVE_INDENTATION, GUIDES_INDENTATION, MOUSE_WHEEL_ZOOM, MULTI_CURSOR_MODIFIER, OVERTYPE_CURSOR_STYLE, RENDER_CONTROL_CHARACTERS, RENDER_WHITESPACE, ROUNDED_SELECTION};
 
-/// The editor font when `editor.fontFamily` names no installed family, and of the widgets that do not read it yet.
+/// The editor font when neither `editor.fontFamily` nor the platform's monospace families name an installed family
+/// (`font_info.rs` `first_installed`), and of the widgets that do not read it yet.
 pub(super) const EDITOR_FONT: &str = "Menlo";
 /// lineDecorationsWidth 10 plus 16 for the folding controls (editorOptions.ts layout).
 const DECORATIONS_WIDTH: f32 = 26.;
@@ -978,9 +979,9 @@ impl Workbench {
         if document.scheme == super::extension_editor::EXTENSION_EDITOR_SCHEME {
             return self.predefined_file_icon("extensions", line_height, foreground);
         }
-        // releaseNotesEditor.ts opens its webview with `Codicon.vscode`.
+        // releaseNotesEditor.ts opens its webview with `Codicon.vscode`; the port draws its own logo (port/notes.md, Branding).
         if self.is_release_notes(&document.path) {
-            return Some(self.icon("vscode", 16., 16., foreground).h(px(line_height)));
+            return Some(div().flex().items_center().h(px(line_height)).child(gpui::svg().external_path(super::letterpress_path()).size(px(16.)).text_color(foreground)));
         }
         if document.scheme == TERMINAL_EDITOR_SCHEME {
             return self.terminal_editor_icon(editor, line_height, foreground);
@@ -1051,11 +1052,8 @@ impl Workbench {
         let workspace = self.workspace();
         // A folder or the home of another scheme never holds the resource: `vscode-debug-memory:/3/memory.bin` is `3 > memory.bin`.
         let local = crate::editor::on_disk(scheme);
-        // `getWorkspaceFolder(uri)`: a folder of a file system provider holds the resources of its scheme.
-        let folder = workspace.and_then(|workspace| workspace.folder_of(path)).filter(|folder| match folder.local_path() {
-            Some(_) => local,
-            None => folder.uri().scheme == scheme,
-        });
+        // `getWorkspaceFolder(uri)`: the nearest folder of the resource's scheme, a `file` one for a local resource.
+        let folder = workspace.and_then(|workspace| workspace.folder_of_resource(if local { "file" } else { scheme }, path));
         let home = std::env::home_dir().filter(|home| local && folder.is_none() && path.starts_with(home));
         // breadcrumbsModel.ts `_initFilePathInfo`: the path below the workspace folder, else below the user home as
         // `~` (`getUriHome`), else below the root, which has no item.
