@@ -9341,8 +9341,8 @@ mod tests {
         for (power_mode, active_interval, thermal_interval) in [
             (
                 crate::PowerMode::LowPower,
-                Some(Duration::from_micros(33_333)),
-                Duration::from_micros(33_333),
+                Some(Duration::from_micros(16_667)),
+                Duration::from_micros(16_667),
             ),
             (
                 crate::PowerMode::Unknown,
@@ -9385,6 +9385,42 @@ mod tests {
                 Some(thermal_interval),
             );
         }
+    }
+
+    #[test]
+    fn low_power_scrolling_accepts_every_60hz_frame() {
+        let options = WindowOptions::default();
+        let interval = super::minimum_frame_interval(
+            true,
+            false,
+            options.inactive_frame_interval,
+            options.low_power_frame_interval,
+            options.thermal_frame_interval,
+            ThermalState::Nominal,
+            crate::PowerMode::LowPower,
+        );
+        let start = super::Instant::now();
+        let mut pacer = super::FramePacer::default();
+        for frame in 0..120 {
+            assert!(
+                !pacer.should_defer(start + Duration::from_nanos(1_000_000_000 * frame / 60), interval),
+                "60 Hz frame {frame} was throttled in Low Power Mode",
+            );
+        }
+
+        // An inactive window without sustained input keeps its existing 30 fps limit.
+        assert_eq!(
+            super::minimum_frame_interval(
+                true,
+                true,
+                options.inactive_frame_interval,
+                options.low_power_frame_interval,
+                options.thermal_frame_interval,
+                ThermalState::Nominal,
+                crate::PowerMode::LowPower,
+            ),
+            Some(Duration::from_micros(33_333)),
+        );
     }
 
     #[test]
